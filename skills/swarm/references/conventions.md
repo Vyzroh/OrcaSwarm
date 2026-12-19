@@ -1,6 +1,6 @@
 # Swarm conventions (binding contract)
 
-Every swarm skill, the router's `--handle` flag and the Orca Swarm plugin follow these rules. Change them only here.
+Every swarm skill and the Orca Swarm plugin follow these rules. Change them only here.
 
 ## Members and handles
 - The main Claude session is always `@coordinator`. It plans, splits, dispatches, reviews, integrates and verifies. It does not do implementation work beyond glue fixes.
@@ -14,7 +14,7 @@ The handle is the name people read on the board, so it should say what the worke
 - **Siblings differ by what they do, not by a number.** Split one area by subject: `@menu-memcard`, `@menu-flow`, `@menu-wipe`, not `@menusub6`, `@menusub7`, `@menusub8`. Numbers are only for interchangeable roles doing the same kind of job (`@fix-1`…`@fix-4`, `@verifier-2`).
 - **No filler or mood words** (`misc`, `new`, `stuff`, `wip`, `task`, `awful`, `final`), and no model, pool or agent names.
 - **Retries:** keep the name and add `-r2`/`-r3`. Never stack counters (`@api2-r2`). A retry with a narrower or different scope gets a new name for the new job (`@prlib-wrappers` → `@prlib-leftover-wrappers`).
-- `orca-route.mjs dispatch --count N` appends `-1`…`-N`; use it only for identical chunks. Chunks with different content get separate dispatches with their own handles.
+- Identical chunks may share a base name with `-1`…`-N`. Chunks with different content get separate dispatches with their own handles.
 - Before dispatching, read the handles back as one list: each should be distinct at a glance and guessable from the task title.
 
 | Weak | Better | Why |
@@ -32,7 +32,7 @@ The handle is the name people read on the board, so it should say what the worke
 
 ## Task titles
 Every dispatch title is `@<handle> · <short title>`, with an optional plan task tag: `@parser · T3 Parse config`.
-- `orca-route.mjs dispatch --handle <h>` builds this prefix. Colab prefixes go after it: `@parser · [Colab L4 · qwen] T3 Parse config`.
+- The coordinator writes this prefix into `--task-title` (see `dispatch.md`). Extra tags go after it: `@parser · [gpu] T3 Parse config`.
 - The plugin takes the handle from this prefix and the plan task id from a `T<n>` token. Titles without a prefix fall back to a kebab-case handle made from the title.
 
 ## Board posts (Orca messages)

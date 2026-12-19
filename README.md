@@ -55,7 +55,7 @@ To use them with Claude Code, link each folder into `~/.claude/skills/`:
 for d in skills/*/; do ln -s "$PWD/$d" ~/.claude/skills/; done
 ```
 
-**Heads-up:** the skills are written for the author's setup. They route workers through a separate router (`orca-route.mjs`, `orca-burn-rate.mjs`, `orca-build.mjs`, `orca-colab-gpu.mjs` in `~/.claude/`) that is not part of this repo, and they name its pools and pacing rules. Without that router, read them as a worked example and swap the dispatch commands for plain `orca orchestration dispatch`.
+The skills use plain `orca orchestration` commands and work with any agents you have enabled in Orca. `skills/swarm/references/dispatch.md` is the one place that says how a worker is started, which agent runs each class of task, how many run at once and which agents' output gets a mandatory review. To plug in your own router or wrapper, edit that file; the other skills only point to it.
 
 ## Development
 

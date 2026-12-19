@@ -10,7 +10,7 @@ terminal wiring and cleanup for child worktrees; a hand-made `git worktree
 add` is invisible to the orchestration ledger and strands state nobody will
 clean up.
 
-Binding: `skills/swarm/references/conventions.md`, the CLAUDE.md Orca rules,
+Binding: `skills/swarm/references/conventions.md`, the `skills/swarm/references/dispatch.md` worker-start contract,
 and the plan's task table (owned files, waves). Worktree choices are recorded
 in the ledger Log, one line per lane.
 
@@ -48,13 +48,13 @@ two editors genuinely collide and the collision cannot be sequenced by waves.
 
 ## Step 3 — Create child worktrees through Orca only
 
-Never `git worktree add` by hand. The router creates the worktree as part of
-the dispatch:
+Never `git worktree add` by hand. Workers are started through Orca:
 
 ```sh
-node $HOME/.claude/orca-route.mjs dispatch <class> \
-  --handle <h> --spec-file .swarm/<plan>/briefs/T<n>.md \
-  --task-title "T<n> <title>" --worktree new-child --name <area>
+orca orchestration worker-start --agent <agent> \
+  --spec-file .swarm/<plan>/briefs/T<n>.md \
+  --task-title "@<handle> · T<n> <title>" \
+  --worktree new-child --name <area>
 ```
 
 `--name <area>` names the worktree after the lane (`@parser` → the parse
@@ -63,13 +63,13 @@ lane's child), not the model. Pre-checks before dispatching any `new-child`:
 - A base commit exists (`git rev-parse --verify HEAD`) — otherwise use
   `current` (Step 1).
 - The child should start from the parent's HEAD holding the contracts and any
-  landed waves; if the router reports a different base, stop and reconcile
+  landed waves; if the worker-start receipt shows a different base, stop and reconcile
   before the worker edits anything.
 - Record the lane in the ledger Log (`T7 new-child worktree <name>`).
 
 Setup inside a child is the worker's first brief step: install dependencies
 only if the repo has a lockfile, then run the lane's baseline verify command
-(`node --test src/ src/ui/`, `npx -y -p typescript tsc -p .`) and report before editing.
+(the project's suite and type check) and report before editing.
 A lane whose baseline is already red reports that immediately — it does not
 start implementing on top of it.
 
@@ -77,8 +77,8 @@ start implementing on top of it.
 
 The coordinator integrates; workers never merge their own lane.
 
-1. Wait for the lane's `[done]` and `settle`. Apply the review gate as usual:
-   paid lanes trusted, free/Colab lanes reviewed (`swarm-dispatch`).
+1. Wait for the lane's `[done]` and worker retirement. Apply the review gate as usual:
+   trusted agents integrate after diff review; untrusted agents require a mandatory review pass (see `dispatch.md`).
 2. Read the real diff from the child worktree — `git -C <child-path> diff
    <base>...HEAD` plus its uncommitted changes — against the brief, not
    against the report.
@@ -97,9 +97,7 @@ The coordinator integrates; workers never merge their own lane.
 
 ## Step 5 — Cleanup, run-scoped only
 
-- Retire the lane's worker through Orca (`orca orchestration worker-stop
-  --dispatch <id>`), then `node $HOME/.claude/orca-route.mjs settle`.
-  Let Orca retire the child worktree it created.
+- Retire the lane's worker through Orca (`orca orchestration worker-stop --dispatch <id>`, see `dispatch.md` for the full pattern).
 - Remove a child worktree only if this run created it, only after its work is
   landed and verified in the parent, and preferably by letting Orca's own
   worktree handling do it. Worktrees from earlier runs or the user's own

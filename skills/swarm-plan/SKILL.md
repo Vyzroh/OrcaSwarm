@@ -1,6 +1,6 @@
 ---
 name: swarm-plan
-description: Use after the user approves a spec, to turn it into a task plan and ledger for a swarm run. Covers file structure, task sizing per router pool, owned files, waves, verifiers and the ledger skeleton.
+description: Use after the user approves a spec, to turn it into a task plan and ledger for a swarm run. Covers file structure, task sizing, owned files, waves, verifiers and the ledger skeleton.
 ---
 
 # Swarm plan
@@ -31,36 +31,31 @@ shapes, flag or event names, file formats, CSS class prefixes.
 - No task invents a name another consumes; a worker that needs a contract change
   asks instead of editing a file it does not own.
 
-## 3. Right-size tasks to pools
+## 3. Right-size tasks
 
 A task is the smallest unit that carries its own test cycle and is worth a
 reviewer's gate. Fold setup, config and docs into the task that needs them;
 split only where a reviewer could reject one task and approve its neighbour.
 
-| Class | Router pool | Size |
-|---|---|---|
-| `lookup` | free pools | Read-only question; no edits. |
-| `mechanical` | free pools | 1-3 files, no design: renames, boilerplate, tests, docs. |
-| `small` | free pools | 1-3 files, clear spec: isolated fix or feature. |
-| `feature` | Claude, AgY, Gemini CLI, Colab L4 last resort | Up to ~5 files with a clear contract. |
-| `hard` | Claude, AgY | Open-ended debugging, architecture, refactor. |
-| `ui` | Claude, AgY | Frontend, Tailwind, visual work. |
-| `browser` | AgY | Interactive UI checks, image generation. |
-| `bigctx` | Colab L4, Claude | Huge logs, dumps, very large files. |
-| `review` / `gate` | Opus or Neon, medium+ | Optional second opinion on paid work / mandatory review of free, Gemini CLI, Colab output. |
+The plan's `## Agents` table maps each class to the agent that runs it (see
+`skills/swarm/references/dispatch.md`). When there is no table, the default
+mapping applies:
 
-- Free pools get 1-3 files; Gemini CLI and Colab L4 up to ~5 with a contract.
-  `hard` and `ui` go to Claude or AgY: free pools never get design decisions or
-  open-ended debugging.
-- A task over ~5 files is two tasks, or a `hard` task for Claude/AgY. Code that
-  must not leave the machine gets `--private` on the task.
+| Class | Default agent | Effort |
+|---|---|---|
+| `lookup`, `mechanical` | the user's cheapest capable agent | low |
+| `small`, `feature`, `ui` | the user's default agent | medium |
+| `hard`, `review`, `gate` | the user's strongest agent | medium; high only for genuinely open problems |
+
+- Tasks over ~5 files should be split, or made `hard` for the strongest agent.
+  Code that must not leave the machine goes only to agents that run locally; say so on the task.
 
 ## 4. Plan header
 
 ```markdown
 # <Feature> implementation plan
 
-> Coordinator: `skills/swarm/SKILL.md` drives stages, `swarm-dispatch` runs a wave.
+> Coordinator: `skills/swarm/SKILL.md` drives stages; dispatch follows `skills/swarm/references/dispatch.md`.
 
 **Goal:** one sentence.
 **Architecture:** two or three sentences.
@@ -71,11 +66,20 @@ split only where a reviewer could reject one task and approve its neighbour.
 ## Global constraints
 
 - Exact values from the spec: versions, dependency limits, naming, platform.
-- Every worker through `orca-route.mjs`; `settle` after every `worker_done`.
-- Free, Gemini CLI and Colab output through the `gate` review before integration.
-- Colab stopped when its last worker settles; no Hermes while a build runs;
-  quota pacing from `orca-burn-rate.mjs` before each wave.
+- Workers started per `skills/swarm/references/dispatch.md`; review follows the `## Agents` table.
+
+## Agents
+
+| Class | Agent | Model / effort | Trusted |
+|---|---|---|---|
+| `lookup`, `mechanical` | <cheap agent> | <model> / low | no |
+| `small`, `feature`, `ui` | <default agent> | <model> / medium | <yes/no> |
+| `hard`, `review`, `gate` | <strongest agent> | <model> / medium | yes |
+
+Max parallel workers: 4
 ```
+
+Fill the `## Agents` table from what the user has enabled in Orca (ask once if unsure). Leave the model column blank for agents that take their model from their own config. Mark an agent trusted only when the user says its output can integrate without a review pass.
 
 ## 5. Task table and blocks
 
@@ -124,10 +128,12 @@ it, and the repo stays buildable after it. List waves in the plan
 
 ## 7. Verifiers
 
-- One `@verifier` per 2-4 implementers whose output comes from free pools,
-  Gemini CLI or Colab, as a `gate` task listed after the tasks it checks, in
-  the same or next wave, with its own ledger line. Paid work (Claude, AgY) is
-  trusted: no verifier task, but you still run the final build and tests.
+- One `@verifier` per 2-4 implementers whose output needs review (per the plan's
+  `## Agents` table), as a `gate` task listed after the tasks it checks, in
+  the same or next wave, with its own ledger line. Trusted agents (marked in the
+  table) skip the verifier task; the coordinator reads the diff and re-runs the
+  verify command instead. The final build and tests always run in the coordinator
+  session.
 - A verifier owns no product files: it reads the diff, re-runs each verify
   command and sends `[verify] PASS/FAIL` plus numbered points to the author.
 
@@ -137,13 +143,13 @@ Run this yourself before saving; fix inline.
 
 - [ ] Every spec goal maps to a task; no task implements nothing.
 - [ ] Every task has id, handle, class, owned files, after and a verify command
-- [ ] Read the handle column top to bottom: every name says its job, none differ only by a digit, none are path abbreviations
       that runs as written with its expected result stated.
+- [ ] Read the handle column top to bottom: every name says its job, none differ only by a digit, none are path abbreviations
 - [ ] Owned files are disjoint within each wave, and each wave dispatches as
       one batch.
 - [ ] Names, types and paths match Contracts and each other.
 - [ ] No task over ~5 files or carrying an open design decision.
-- [ ] Free, Gemini CLI and Colab tasks have verifier coverage.
+- [ ] Tasks needing review have verifier coverage per the `## Agents` table.
 
 ## 9. Ledger skeleton
 
@@ -168,10 +174,10 @@ started: <ISO 8601 UTC, e.g. 2026-12-17T18:00:00Z>
 ```
 
 - One line per plan task, `status: todo`, class when not obvious, `after:` for
-  dependencies. Write `run: pending` until the first
-  `orca-route.mjs dispatch` prints `runId=` (the router creates and binds the run),
-  then replace it; never call `run-create` yourself. Add `title: <plan goal>` so the
-  panel header names the run.
+  dependencies. Write `run: pending` until the first worker start prints the
+  run id (dispatch creates and binds the run), then replace it; never call
+  `run-create` yourself. Add `title: <plan goal>` so the panel header names the
+  run.
 - After wave 1 starts, edit task lines in place and append to Log; the ledger
   and `git log` are the truth.
 
@@ -184,10 +190,10 @@ Show the user the plan path and waves, and get a yes before wave 1.
 
 | Thought | Reality |
 |---|---|
-| "The plan can leave the design to the workers" | Design goes in the spec and Contracts. Free pools cannot decide it. |
+| "The plan can leave the design to the workers" | Design goes in the spec and Contracts. Workers without design authority cannot decide it. |
 | "One task for the whole thing" | One worker, serially, unreviewed. Split it. |
 | "Workers will agree on the shared types" | Contracts are yours, written before dispatch. |
 | "I will build the ledger as we go" | The skeleton exists before wave 1; the plugin parses it. |
-| "Verifiers cost a slot" | Free, Gemini CLI and Colab output must pass the gate. |
+| "Verifiers cost a slot" | Output needing review must pass the gate. |
 
 Adapted from obra/superpowers (MIT).

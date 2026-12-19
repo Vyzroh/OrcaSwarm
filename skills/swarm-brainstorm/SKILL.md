@@ -103,10 +103,10 @@ their words and go to `swarm-plan`.
 Use this when the questions are "where is X", "how does Y work", "what would
 this touch", and answering means reading many files.
 
-1. If more than one worker is about to start, check pacing first:
-   `node $HOME/.claude/orca-burn-rate.mjs` and follow its GREEN /
-   YELLOW / RED line.
-2. Preview the route: `node $HOME/.claude/orca-route.mjs pick lookup --count 3`.
+1. If more than one worker is about to start, check pacing first per
+   `skills/swarm/references/dispatch.md`.
+2. Pick the agent for the `lookup` class (the plan's `## Agents` table does
+   not exist yet, so use the default table in `dispatch.md`).
 3. Write one brief per lookup under `.swarm/<plan-slug>/briefs/`, e.g.
    `lookup-1.md` (`<plan-slug>` is the slug the plan will use): the question,
    the files or directories to start from, what the answer must name, and
@@ -116,14 +116,14 @@ this touch", and answering means reading many files.
    current worktree, because the work is read-only:
 
    ```bash
-   node $HOME/.claude/orca-route.mjs dispatch lookup \
+   orca orchestration worker-start --agent <agent> \
      --spec-file .swarm/<plan-slug>/briefs/lookup-1.md \
-     --handle lookup-1 --task-title "Find auth call sites" --worktree current
+     --task-title "@lookup-1 · Find auth call sites" \
+     --worktree current
    ```
-5. After each `worker_done`, run `node $HOME/.claude/orca-route.mjs settle`,
-   read the report, and open the files it cites. Free-tier and Colab findings
-   are reviewed before they count as fact: `gate` class, or your own review
-   when this session is `claude-opus-5-5` / `gemini-4-neon` at `medium+`.
+
+5. After each `worker_done`, apply the review rule in
+   `skills/swarm/references/dispatch.md`; read the report and open the files it cites.
 
 A lookup that answers with "I could not find it" is a useful result: say so and
 ask the user, rather than guessing.

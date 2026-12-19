@@ -9,33 +9,29 @@ Root cause before fixes. A symptom patch is a failed debug, whatever the
 report claims. The coordinator runs phases 1-3 and dispatches evidence
 gathering; exactly one worker implements the fix, behind a failing test.
 
-Binding: `skills/swarm/references/conventions.md`, the CLAUDE.md Orca rules,
-and `swarm-tdd` for the test cycle. Debug tasks get normal ledger lines
-(`status: working|fixing|done`) like any other task.
+Binding: `skills/swarm/references/conventions.md`,
+`skills/swarm/references/dispatch.md`, and `swarm-tdd` for the test cycle.
+Debug tasks get normal ledger lines (`status: working|fixing|done`) like any
+other task.
 
 ## Phase 1 — Reproduce and gather evidence
 
 1. **Read the whole error.** Stack trace, line numbers, error codes, the
-   command that produced it. Most Windows-agent bugs live in quoting, paths
-   or CRLF; the error usually says so.
+   command that produced it. Many agent-run bugs live in quoting, paths
+   or line endings; the error usually says so.
 2. **Reproduce first.** Exact command, exact environment, every time. Not
-   reproducible → gather more data; do not guess. In this repo the usual repro
-   commands are `node --test <file>.test.ts`, `node --test src/ src/ui/` and
-   `npx -y -p typescript tsc -p .`.
+   reproducible → gather more data; do not guess. Use the project's own test,
+   build and type-check commands (see `swarm-tdd`).
 3. **Check what changed.** `git log --oneline -10`, the diff since the last
    green run, new files a worker just landed. A bug that appeared after a
    merge is usually that diff, not coincidence.
 4. **Instrument boundaries before theorising.** For multi-component failures
-   (CLI → router → Orca DB → panel), log what enters and exits each boundary
+   (CLI → service → database → UI), log what enters and exits each boundary
    and run once. The layer where the value first goes wrong is the layer to
    investigate; everything downstream is symptoms.
 
-Every build or long repro runs through the wrapper so local inference is not
-starved and Hermes offload can happen:
-
-```sh
-node $HOME/.claude/orca-build.mjs -- <build command>
-```
+Keep the repro command and its output in the brief or notes so the fix worker
+and reviewer can run the same check.
 
 ## Phase 2 — Pattern analysis
 
@@ -51,13 +47,14 @@ Write the candidate root causes as single, specific hypotheses ("the ledger
 regex swallows the class token because `(\w+)` cannot match `small-feature`").
 Then parallelise evidence gathering instead of guessing serially:
 
-- Dispatch each hypothesis as its own read-only `lookup` worker through the
-  router, one hypothesis per worker, `--worktree current`:
+- Dispatch each hypothesis as its own read-only `lookup` worker (see
+  `references/dispatch.md`), one hypothesis per worker, `--worktree current`:
 
   ```sh
-  node $HOME/.claude/orca-route.mjs dispatch lookup \
-    --handle hyp-1 --spec-file .swarm/<plan>/briefs/D<k>-h1.md \
-    --task-title "D<k> Hypothesis 1" --worktree current
+  orca orchestration worker-start --agent <agent> [--model <id> --effort <level>] \
+    --spec-file .swarm/<plan>/briefs/D<k>-h1.md \
+    --task-title "@hyp-1 · D<k> Hypothesis 1" \
+    --worktree current
   ```
 
   Handles follow `conventions.md`; retry adds `-r2`. One hypothesis, one
@@ -65,12 +62,12 @@ Then parallelise evidence gathering instead of guessing serially:
 - Each hypothesis brief states the hypothesis, the files/logs to inspect, and
   the required report shape: **evidence found or not found**, with file paths
   and quoted lines. Read-only: no edits, no speculative patches.
-- Keep hypotheses small enough for free pools; only open-ended root-causing
-  goes out as `hard` to Claude/AgY. Tell free-tier hypothesis workers to keep
-  reasoning short and direct.
-- When evidence converges on one hypothesis, stop the fan-out: `settle`, then
-  proceed. Two hypotheses surviving means the instrumentation in phase 1 was
-  too weak — add evidence gathering, not another guess.
+- Keep hypotheses small enough for a cheap capable agent; only open-ended
+  root-causing goes to the user's strongest agent as `hard`. Tell hypothesis
+  workers to keep reasoning short and direct.
+- When evidence converges on one hypothesis, stop the fan-out and proceed. Two
+  hypotheses surviving means the instrumentation in phase 1 was too weak — add
+  evidence gathering, not another guess.
 
 ## Phase 4 — One worker implements the fix
 
@@ -83,21 +80,21 @@ Then parallelise evidence gathering instead of guessing serially:
   the root cause, and the single change that addresses it: no bundled
   refactors, no "improvements".
 - Verify like any task: re-run the repro test, the whole suite
-  (`node --test src/ src/ui/`) and `npx -y -p typescript tsc -p .` here; free/Colab output
-  still passes the review gate. Record the outcome as `[fix]`/`[verify]` posts
-  and a ledger Log line.
+  and the type check here; output that
+  needs review still passes the review gate. Record the outcome as
+  `[fix]`/`[verify]` posts and a ledger Log line.
 
 **Three failed fix rounds is the ceiling.** After the third, stop patching:
 the architecture or the plan's contract is wrong. Make a `[ruling]`
-(ledger + board), re-plan the affected tasks, and re-dispatch — Colab
-failures re-route with `--exclude colab`, one class up, never back to Colab.
+(ledger + board), re-plan the affected tasks, and re-dispatch. Follow the
+retry and escalate rule in `references/dispatch.md`.
 
 ## Environmental dead ends
 
 If the evidence shows the failure is genuinely external (network, quota,
 timing), say so in the report with the instrumentation that shows it, then
 handle it in code (retry, timeout, clear error) and add a test for the
-handling. "No root cause found" without gathered evidence is an unfinished
+handling. "No root cause found" without collected evidence is an unfinished
 phase 1.
 
 ## Red flags
@@ -108,7 +105,7 @@ phase 1.
 | "Probably X, patch it" | A hypothesis without evidence is a guess. |
 | "I'll try a few changes and run tests" | You cannot isolate what worked; you create the next bug. |
 | "One more fix attempt" (after two) | Three strikes means a wrong contract. Rule and re-plan. |
-| "Run the build directly, it's short" | Builds go through `orca-build.mjs --`, always. |
+| "Skip the repro and patch from the symptom" | A fix without a repro is a guess. |
 | "Two workers both patching it" | One repro test, one fix worker. Everyone else is read-only. |
 
 Adapted from obra/superpowers (MIT).

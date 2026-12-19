@@ -1,11 +1,11 @@
 ---
 name: swarm-finish
-description: Use when the swarm run is done or the session is ending — verify in the main session, settle the router, confirm Colab is down, check the ledger, then offer the user merge, push + PR, keep, or discard. Covers worktree cleanup and the final per-task report.
+description: Use when the swarm run is done or the session is ending — verify in the main session, stop workers, confirm the ledger, then offer the user merge, push + PR, keep, or discard. Covers worktree cleanup and the final per-task report.
 ---
 
 # Swarm Finish
 
-Ending the run: verify, settle, ledger, then the user picks what happens to the work. Nothing is committed, pushed, merged, or deleted without the user's choice.
+Ending the run: verify, stop workers, ledger, then the user picks what happens to the work. Nothing is committed, pushed, merged, or deleted without the user's choice.
 
 ## 1. Verify in the main session
 
@@ -15,16 +15,15 @@ Run the project's full check here, fresh, on the tree you are about to integrate
 npm test          # or: cargo test / pytest / go test ./... — plus build/lint if the repo has one
 ```
 
-A green run only proves the tree it ran on. Failures: report them and stop — finishing comes after a green suite. Heavy builds go through the wrapper: `node $HOME/.claude/orca-build.mjs -- <build command>`. Keep evidence per task: what was run and what it printed.
+A green run only proves the tree it ran on. Failures: report them and stop — finishing comes after a green suite. Use the project's own build and test commands. Keep evidence per task: what was run and what it printed.
 
-## 2. Settle the router, stop Colab
+## 2. Stop workers, clean up
 
 ```bash
-node $HOME/.claude/orca-route.mjs settle
-node $HOME/.claude/orca-colab-gpu.mjs status
+orca orchestration worker-stop --dispatch <id>
 ```
 
-`settle` closes finished dispatch entries and stops Colab when no Colab worker is left. `status` must show DOWN for runtimes this run started — if it is UP with no workers left, run `node $HOME/.claude/orca-colab-gpu.mjs down`. Run this pair before ending any session, even mid-run: a session that ends with Colab UP burns compute units for nothing. Never stop runtimes this tooling did not create.
+Stop any workers still running (see `dispatch.md` for the full retirement pattern). Run this before ending any session. Never stop workers this run did not start.
 
 ## 3. Ledger check
 
@@ -89,6 +88,6 @@ Per task, three lines: outcome, evidence (the verify command and its result), op
 | "I'll clean up that stale worktree too" | Only worktrees this run created; the rest belong to their owner. |
 | "Removal refused — --force finishes the job" | Refusal means uncommitted files exist only there; ask, don't force. |
 | "'Get rid of it' is confirmation" | Only the typed word `discard` deletes. |
-| "Colab status can wait" | Colab must be DOWN for runtimes this run started before you end. |
+| "Workers can stay running" | Stop workers before ending the session. |
 
 Adapted from obra/superpowers (MIT).

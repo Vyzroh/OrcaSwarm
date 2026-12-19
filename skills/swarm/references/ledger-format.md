@@ -14,7 +14,7 @@ started: 2026-12-17T18:00:00Z
 ## Tasks
 - [x] T1 @coordinator — Contracts | status: done
 - [ ] T2 @swarm-core feature — Entry + dispatch skills | status: working | dispatch: ctx_ab12 | agent: claude/claude-sonnet-5-5/medium | review: trusted
-- [ ] T3 @planner small — Brainstorm + plan skills | status: review | dispatch: ctx_cd34 | agent: freebuff | review: pending
+- [ ] T3 @planner small — Brainstorm + plan skills | status: review | dispatch: ctx_cd34 | agent: codex | review: pending
 - [ ] T8 @ui feature — UI parity | status: todo | after: T7
 
 ## Rulings

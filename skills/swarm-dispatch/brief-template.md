@@ -48,10 +48,9 @@ For a question about their side of that interface, or to warn them about a chang
 
 ## Reasoning
 
-*Pick one line per pool, delete the rest:*
-- Free tier: keep your reasoning short and direct; no long thinking chains.
-- Colab: think normally; take the time the problem needs.
-- Paid: (delete this section.)
+*Use the line that fits the agent the plan picked; delete the other:*
+- Cheapest capable agent: keep your reasoning short and direct; no long thinking chains.
+- Default or strongest agent: think normally; take the time the problem needs.
 
 ## Report contract
 
@@ -68,13 +67,5 @@ Done when: <one-line acceptance>"
 3. Finish with `worker_done` whose subject starts `[done]` — body: three sentences (what you did, what you found, what is left), plus commits and a one-line test summary. The detail stays in the report file.
 
 Do all the work yourself — never dispatch subagents or your own reviewer; review comes from the coordinator. Blocked or unsure? Ask with `orca orchestration ask` (subject `[question] …`) instead of guessing.
-
----
-
-## Freebuff prose variant
-
-For Freebuff, rewrite the whole brief as 1–2 short paragraphs of natural developer prose — no headers, no jargon, no "worker/dispatch/contract" language. Same facts, human voice. Example:
-
-> Hey, could you add the ledger parser to this repo? The file to create is src/ledger.ts — it reads .swarm/<plan>/progress.md and pulls out the task lines. The exact line format is in skills/swarm/references/ledger-format.md, please follow it literally (the regex there is the contract). There's a test file src/ledger.test.ts you own too; write the failing tests first, then make them pass with `node --test src/ledger.test.ts`. Please don't touch src/ui or src/protocol.ts — other people are editing those. Before starting and again before you finish, run `orca orchestration check` in case someone left you a note. If you need to check the task shape @board-model expects, you can message them with `orca orchestration send --to dispatch:<id> --subject "[peer] task shape"`; for anything bigger, ask instead. When you're done, send a first message with subject "[brief] T7 Ledger parser" saying which files you own and when you'll call it done, put the details in .swarm/orca-swarm/reports/T7.md, and finish with a worker_done whose subject starts with "[done]". Keep your thinking short and direct. If anything's unclear, ask instead of guessing.
 
 Adapted from obra/superpowers (MIT).

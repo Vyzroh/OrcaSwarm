@@ -9,33 +9,20 @@ No production code without a failing test first. A worker that writes code
 before the test deletes the code and starts over; "keep it as reference" is
 testing after. The cycle is the deliverable, not a style preference.
 
-Binding: `skills/swarm/references/conventions.md` (briefs, post tags) and the
-CLAUDE.md Orca rules. Workers run tests themselves; the coordinator and
-verifiers re-run them.
+Binding: `skills/swarm/references/conventions.md` (briefs, post tags) and
+`skills/swarm/references/dispatch.md` (how workers run). Workers run tests
+themselves; the coordinator and verifiers re-run them.
 
-## This repo's test pattern (no build step, no flags)
+## Learn the project's test pattern first
 
-Tests use `node:test` and `node:assert/strict`, live next to the code as
-`<name>.test.ts`, and import the module **with the `.ts` extension**:
-
-```typescript
-import assert from 'node:assert/strict'
-import test from 'node:test'
-import { parseLedger } from './ledger.ts'
-```
-
-Run one file or the whole suite with plain `node --test` — Node 26 strips
-types natively, so never pass `--experimental-strip-types` and never compile
-first:
-
-```sh
-node --test src/ledger.test.ts     # one file
-node --test src/ src/ui/           # whole suite
-```
-
-Extension-less relative imports (`from './db'`) break under `node --test` with
-`ERR_MODULE_NOT_FOUND`; always write `./x.ts`. Type-check separately with
-`npx -y -p typescript tsc -p .` — a green test run is not a green type check.
+Before writing TDD steps into any brief, find out how this project tests:
+the test runner and assertion library, where test files live and how they are
+named, the command for one file, the command for the whole suite, and any
+separate type check or lint. Read an existing test file and run the suite once.
+Write those exact commands into the plan's **Tech stack** line and every brief;
+workers should never have to guess them. Note the project's traps too (import
+extensions, required flags, a build step before tests). A passing test run is
+not a passing type check when the project has both.
 
 ## The cycle (worker side)
 
@@ -50,7 +37,7 @@ Extension-less relative imports (`from './db'`) break under `node --test` with
 3. **GREEN — minimal code.** Simplest change that passes. No extra options, no
    "while I'm here" improvements, no code paths the test does not exercise.
 4. **Verify GREEN.** Re-run the file, then the whole suite
-   (`node --test src/ src/ui/`) plus `npx -y -p typescript tsc -p .`. A failure the worker
+   (the suite command) plus the type check or lint, if the project has one. A failure the worker
    did not cause still goes in its report, by name.
 5. **REFACTOR.** Only after green: remove duplication, rename, extract
    helpers. Tests stay green throughout; no new behaviour sneaks in.
@@ -65,13 +52,13 @@ When planning (see `swarm-plan`), write the TDD steps into each task block and
 then into the brief at `.swarm/<plan>/briefs/T<n>.md`:
 
 - List each test by its **exact name** and the case it covers, with exact spec
-  values (inputs and expected outputs verbatim). A free-pool worker must be
-  able to write the test without re-reading the spec.
+  values (inputs and expected outputs verbatim). A worker must be able to write
+  the test without re-reading the spec.
 - State the expected RED failure shape ("fails with `expected … got
   undefined`") so the worker can tell a correct failure from a typo.
 - State the verify commands with their pass meaning:
-  `node --test src/<area>/<file>.test.ts` passes, whole-suite
-  `node --test src/ src/ui/` passes, `npx -y -p typescript tsc -p .` exits clean.
+  the focused test command passes, the whole-suite command passes, the type
+  check or lint exits clean.
 - One test per behaviour; if the brief lists "and" in a test name, split it
   into two tests before dispatch.
 
@@ -80,8 +67,8 @@ Docs, data and pure-config tasks skip TDD but keep a verify command
 
 ## Verifiers re-run, they do not trust
 
-Review (coordinator or `@verifier`/`gate` worker) never accepts a `[done]`
-report's claim about tests:
+Review (coordinator or a `@verifier` worker on the `review`/`gate` class) never
+accepts a `[done]` report's claim about tests:
 
 - Re-run the task's verify command here, in the worktree that produced the
   diff — not just the named file, the suite command from the brief.
@@ -109,7 +96,7 @@ re-run anyway; verifiers re-run always.
 | "I'll add tests after it works" | Tests written after pass immediately and prove nothing. |
 | "Test errored, but it's basically failing" | An error is a wrong failure. Fix the test until it fails cleanly. |
 | "The report says tests pass" | Re-run the suite here before marking done. |
-| "Import it the tidy way, `./ledger`" | This repo needs `./ledger.ts` under `node --test`. |
-| "Green file, mark done" | Green suite and clean `tsc --noEmit` decide, not one file. |
+| "I'll guess the test command" | Read an existing test and run the suite first; put the exact commands in the brief. |
+| "Green file, mark done" | Green suite and a clean type check decide, not one file. |
 
 Adapted from obra/superpowers (MIT).

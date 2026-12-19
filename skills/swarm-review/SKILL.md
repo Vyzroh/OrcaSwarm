@@ -1,35 +1,33 @@
 ---
 name: swarm-review
-description: Use when a swarm worker posts [done] and its output needs the review gate, when a verdict comes back, or when [fix] feedback lands on your own work. Covers the mandatory free/local/Colab gate, the review package and checklist, verdicts, fixes back to authors, PR checks, and receiving review feedback.
+description: Use when a swarm worker posts [done] and its output needs the review gate, when a verdict comes back, or when [fix] feedback lands on your own work. Covers the mandatory review gate, the review package and checklist, verdicts, fixes back to authors, PR checks, and receiving review feedback.
 ---
 
 # Swarm Review
 
-The swarm's review gate. Output from free/local/Colab pools is never integrated, committed, or pushed until it passes review. Paid output is trusted unless there is a concrete reason to doubt it.
+The swarm's review gate. Output from an agent that needs review is never integrated, committed, or pushed until it passes review. Trusted output is integrated after the coordinator reads the diff and re-runs the verify command.
 
 ## 1. Does this work need a gate?
 
-| Worker pool | Gate |
-|---|---|
-| `claude` Max, `antigravity` Gemini/AgY (incl. `agy-3p`) | Trusted — integrate. Review only with a concrete reason: high-stakes change, the worker flagged uncertainty, or the output contradicts what you see. |
-| `freebuff`, `zcode`, `mimo-code`, `opencode2`, `qoder`, `kiro`, `gemini`, `hermes`, `colab/*` | Mandatory gate: `claude-opus-5-5` or `gemini-4-neon` at `medium+` before anything leaves the workspace. |
+Follow the plan's `## Agents` table (see `references/dispatch.md`):
 
-The mandatory gate uses the router's `gate` class. Paid work reviewed because of a concrete doubt uses `review` (second opinion).
+| Agent status | Gate |
+|---|---|
+| Marked **trusted** in the plan | Integrate after you read the diff and re-run the verify command. Review only with a concrete reason: high-stakes change, the worker flagged uncertainty, or the output contradicts what you see. |
+| Not trusted (or no table) | Mandatory review before anything leaves the workspace. |
+
+If this session runs the user's strongest agent at medium effort or higher, review it here. Otherwise dispatch a `@verifier` worker on the `review` class (or a `gate` worker for the final whole-run review) as described in `references/dispatch.md`. Never use a built-in subagent.
 
 ## 2. Run the gate
 
-If this session is Opus or Neon at `medium+`, review it here. Otherwise dispatch a gate worker through the router — never a built-in subagent, never a hand-picked model:
-
-```bash
-node $HOME/.claude/orca-route.mjs pick gate      # preview agent/model, say it aloud
-node $HOME/.claude/orca-route.mjs dispatch gate \
-  --handle verifier \
+```sh
+orca orchestration worker-start --agent <agent> [--model <id> --effort <level>] \
   --spec-file .swarm/<plan>/reviews/T<n>-review.md \
-  --worktree current \
-  --task-title "T<n> <short title>"
+  --task-title "@verifier · T<n> <short title>" \
+  --worktree current
 ```
 
-A `verifier*` or `reviewer*` handle gets the verifier role. While the gate runs, set the ledger task line `review: pending`. When it settles, run `node $HOME/.claude/orca-route.mjs settle`.
+Pick the agent/model from the plan's `## Agents` table for the `review` or `gate` class. A `verifier*` or `reviewer*` handle gets the verifier role. While the gate runs, set the ledger task line `review: pending`.
 
 ## 3. Build the review package
 
@@ -85,21 +83,17 @@ orca orchestration send --to dispatch:<worker-id> \
 
 The worker fixes, re-posts `[done]`, and the gate runs again. Do not silently patch large gaps yourself — glue fixes only.
 
-**Colab FAIL never goes back to Colab.** Re-route elsewhere, usually one class up:
+If a worker cannot make progress after the retry limit in `references/dispatch.md`, start a new worker per that policy (same task, new handle, and move one class up or switch agent when needed).
 
-```bash
-node $HOME/.claude/orca-route.mjs dispatch small --exclude colab ...   # e.g. small -> feature
-```
+## 7. PRs from workers that need review
 
-## 7. PRs from free workers
-
-A free/local/Colab worker opening a PR changes nothing: the gate still applies to the diff.
+A PR from an agent that needs review changes nothing: the gate still applies to the diff.
 
 ```bash
 gh pr view <n> && gh pr diff <n> && gh pr checks <n>
 ```
 
-Review as in step 4; leave review comments for problems; merge only after the diff is approved here and checks are green. Paid-worker PRs: merge once checks are green. **Workers never merge their own PRs — the coordinator merges.**
+Review as in step 4; leave review comments for problems; merge only after the diff is approved here and checks are green. PRs from trusted agents: merge once checks are green. **Workers never merge their own PRs — the coordinator merges.**
 
 ## 8. Receiving review (when `[fix]` reaches you)
 
@@ -114,11 +108,11 @@ Review as in step 4; leave review comments for problems; merge only after the di
 
 | Red flag | Reality |
 |---|---|
-| "The diff is small, skip the gate" | The gate is mandatory for free/local/Colab output, full stop. |
+| "The diff is small, skip the gate" | The gate is mandatory for agents that need review, full stop. |
 | "The worker said tests pass" | Re-run the claimed verify command on this diff. |
 | "Just patch it myself" | Small gaps are glue; large gaps go back to the author as [fix]. |
-| "Colab failed — give it another try" | Colab FAIL re-routes elsewhere; never back to Colab. |
-| "The PR looks fine, merge it" | Free-worker PRs merge only after the gate and green checks. |
+| "It failed twice, give it one more try the same way" | Follow the retry and escalate rule in `references/dispatch.md`. |
+| "The PR looks fine, merge it" | PRs from agents that need review merge only after the gate and green checks. |
 | "Great point, doing that now" | Performative agreement; verify first, then act. |
 
 Adapted from obra/superpowers (MIT).
