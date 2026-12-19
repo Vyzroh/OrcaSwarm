@@ -9,6 +9,8 @@ An [Orca](https://github.com/stablyai/orca) plugin that shows a multi-agent run 
 - **Members**: each worker's role, model and reasoning level, and its last post.
 - **Graph**: a Hive view (workers grouped by state around the coordinator) and a Mentions view (who messaged whom) with a timeline you can scrub or play, and **Export GIF**.
 
+> **Inspired by Antigravity's Swarm.** This project is heavily inspired by the **Swarm plugin built into [Google Antigravity](https://antigravity.google)** by the Google Antigravity team ([swarms announcement](https://github.com/google-antigravity/antigravity-cli/releases/tag/1.5.5)). Its board, members view, hive and mentions graph and GIF export set the bar, and this plugin's layout closely follows them. All credit for those ideas goes to them. The code, sprites and branding here are original, written for Orca; nothing was copied from Antigravity. This is an unofficial project, not affiliated with or endorsed by Google.
+
 The plugin is read-only. It reads Orca's orchestration database, the run's ledger (`.swarm/<plan>/progress.md`) and, if present, the router ledger (`~/.config/orca-route/ledger.json`) to fill in the models of free-tier workers.
 
 ## Install the plugin
@@ -87,6 +89,12 @@ docs/swarm/plans/       plans this repo was built from
 tools/preview/          browser preview harness
 tools/sprites/          sprite grid builder
 ```
+
+## Credits
+
+- **[Google Antigravity](https://antigravity.google)'s built-in Swarm plugin**, by the Google Antigravity team: the design this plugin is modelled on.
+- **[obra/superpowers](https://github.com/obra/superpowers)** by Jesse Vincent: parts of the `/swarm` skills are adapted from it.
+- **Orca** by [Stably AI](https://github.com/stablyai/orca): the host app and plugin API.
 
 ## License
 
