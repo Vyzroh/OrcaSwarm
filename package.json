@@ -1,0 +1,21 @@
+{
+  "name": "orca-swarm-board",
+  "version": "0.4.7",
+  "private": true,
+  "description": "Swarm Board: an Orca plugin and a set of /swarm skills for running a named team of Orca workers.",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=23.6"
+  },
+  "scripts": {
+    "types": "orca plugin types .",
+    "test": "node --test src/db.test.ts src/ledger.test.ts src/ui/model.test.ts",
+    "check": "orca plugin check .",
+    "preview": "sh tools/preview/build.sh",
+    "sprites": "python -I tools/sprites/build.py"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.0"
+  }
+}

@@ -1,0 +1,94 @@
+{
+  "manifestVersion": 2,
+  "id": "swarm-board",
+  "name": "Swarm Board",
+  "version": "0.4.7",
+  "description": "Swarm pane for Orca runs driven by the /swarm skill: Overview with plan tasks and rulings, @mention Board, Members with roles, and Hive/Mentions Graph with GIF export.",
+  "author": {
+    "name": "Vyzroh"
+  },
+  "license": "MIT",
+  "engines": {
+    "orca": ">=1.4.274"
+  },
+  "execution": "trusted-worker",
+  "pluginApi": 1,
+  "main": "src/worker.ts",
+  "capabilities": [
+    {
+      "kind": "workspace:read"
+    },
+    {
+      "kind": "agent:read"
+    },
+    {
+      "kind": "settings:own"
+    },
+    {
+      "kind": "storage:own"
+    }
+  ],
+  "contributes": {
+    "panels": [
+      {
+        "id": "board",
+        "title": "Orca Swarm",
+        "icon": {
+          "path": "M12 4a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5ZM5.5 15a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5ZM18.5 15a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5ZM10.4 8.5 7.1 15.5M13.6 8.5l3.3 7M8 17.5h8",
+          "viewBox": "0 0 24 24",
+          "mode": "stroke"
+        },
+        "entry": "src/panel.ts",
+        "ui": "html"
+      }
+    ],
+    "statusBarItems": [
+      {
+        "id": "orch-swarm-status",
+        "icon": "layers",
+        "text": "Orca Swarm",
+        "tooltip": "Open Orca Swarm Panel",
+        "command": "orcaSwarm.openPanel"
+      }
+    ],
+    "commands": [
+      {
+        "id": "orcaSwarm.openPanel",
+        "title": "Orca Swarm: Open Panel",
+        "when": "global"
+      },
+      {
+        "id": "orcaSwarm.refresh",
+        "title": "Orca Swarm: Refresh Now",
+        "when": "global"
+      }
+    ],
+    "events": [
+      {
+        "on": "workspace.changed"
+      },
+      {
+        "on": "agent.status.changed"
+      }
+    ],
+    "settings": [
+      {
+        "key": "pollIntervalMs",
+        "title": "Refresh Interval (ms)",
+        "description": "How often the plugin re-reads Orca's orchestration database while a run is open.",
+        "type": "integer",
+        "default": 2000,
+        "minimum": 1000,
+        "maximum": 15000
+      },
+      {
+        "key": "hideStatusBarWhenInactive",
+        "title": "Hide Status Bar When Idle",
+        "description": "Hide the status bar item when no swarm run is active.",
+        "type": "boolean",
+        "default": false
+      }
+    ]
+  },
+  "icon": "assets/brand/icon.webp"
+}
