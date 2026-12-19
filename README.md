@@ -13,14 +13,35 @@ The plugin is read-only. It reads Orca's orchestration database, the run's ledge
 
 ## Install the plugin
 
-Requires Orca 1.4.274 or later.
+Requires Orca 1.4.274 or later. Orca will ask you to approve it, because it runs a worker. It reads your workspaces and agents, and its own settings and storage. It writes only to its own storage and to a temp folder when you copy or open an exported GIF.
+
+### Option 1: by command
 
 ```sh
 orca plugin install Vyzroh/OrcaSwarm   # from GitHub
 orca plugin install /path/to/this/repo # or from a local clone
 ```
 
-Orca will ask you to approve it, because it runs a worker. It reads your workspaces and agents, and its own settings and storage. It writes only to its own storage and to a temp folder when you copy or open an exported GIF.
+If it prints `approval_required`, check the access it lists, then re-run the command it prints with `--approve <fingerprint>`.
+
+### Option 2: by prompt
+
+Paste this into an agent running inside Orca (Claude Code, Codex, Gemini CLI…) and it will do the install for you:
+
+````text
+Install the Swarm Board plugin for Orca from https://github.com/Vyzroh/OrcaSwarm.
+
+1. Find the Orca CLI: use $ORCA_CLI_COMMAND if it is set, otherwise `orca`. If neither works, stop and tell me Orca's CLI isn't available in this terminal.
+2. Check `orca --version` is 1.4.274 or later. If it's older, stop and tell me to update Orca.
+3. Run `orca plugin install Vyzroh/OrcaSwarm`.
+   - If it fails with git_auth_failed, tell me which host it names and how to sign Git in there, then stop.
+   - If it exits with approval_required (exit code 3), show me the publisher, the repository and the exact access it asks for, and ask whether to approve. Only after I say yes, re-run the exact command it printed with `--approve <fingerprint>`. Never approve on your own.
+4. Confirm it with `orca plugin list`: `local.swarm-board` (or the id it printed) should be listed as running. If it's disabled, run `orca plugin enable <id>`.
+5. Open it with `orca plugin open <id>` and tell me it's in Orca's right sidebar as "Orca Swarm".
+6. Ask me whether I also want the /swarm skills for Claude Code. If yes: clone the repo (or reuse a clone), then link or copy each folder in its `skills/` into `~/.claude/skills/` (symlinks need Developer Mode on Windows; copy instead if linking fails), skipping any skill name that already exists there and listing those for me. Tell me the skills expect a separate router (orca-route.mjs) that isn't in the repo, so dispatch commands need adapting without it.
+
+Don't change any other Orca settings or plugins. At the end, tell me what you installed and anything you skipped.
+````
 
 ## The `/swarm` skills
 
