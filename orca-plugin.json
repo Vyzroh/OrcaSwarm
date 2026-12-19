@@ -2,7 +2,7 @@
   "manifestVersion": 2,
   "id": "swarm-board",
   "name": "Swarm Board",
-  "version": "0.4.8",
+  "version": "0.4.9",
   "description": "Swarm pane for Orca runs driven by the /swarm skill: Overview with plan tasks and rulings, @mention Board, Members with roles, and Hive/Mentions Graph with GIF export.",
   "license": "MIT",
   "repository": "https://github.com/Vyzroh/OrcaSwarm",
@@ -94,27 +94,27 @@
   "icon": "assets/brand/icon.webp",
   "screenshots": [
     {
-      "path": "assets/listing/overview.webp",
-      "alt": "Overview: plan progress, threads and the team as pixel orcas",
-      "caption": "Overview",
+      "path": "assets/listing/promo-overview-board.webp",
+      "alt": "Overview with plan tasks and their workers, next to the message board",
+      "caption": "Plan and board",
       "theme": "dark"
     },
     {
-      "path": "assets/listing/tasks.webp",
-      "alt": "Overview with the Tasks thread open, each plan task with its worker",
-      "caption": "Plan tasks",
+      "path": "assets/listing/promo-members-hive.webp",
+      "alt": "Members with each worker's model and reasoning level, next to the Hive graph",
+      "caption": "Team and Hive",
+      "theme": "dark"
+    },
+    {
+      "path": "assets/listing/promo-overview-mentions.webp",
+      "alt": "Overview with the team as pixel orcas, next to the Mentions graph replay",
+      "caption": "Team and Mentions",
       "theme": "dark"
     },
     {
       "path": "assets/listing/board.webp",
       "alt": "Board: every message in the run, tagged brief, question, ruling, peer, verify and fix",
       "caption": "Board",
-      "theme": "dark"
-    },
-    {
-      "path": "assets/listing/members.webp",
-      "alt": "Members: each worker with its role, model and reasoning level",
-      "caption": "Members",
       "theme": "dark"
     },
     {
@@ -129,5 +129,9 @@
       "caption": "Mentions",
       "theme": "dark"
     }
-  ]
+  ],
+  "cover": {
+    "path": "assets/listing/cover.webp",
+    "alt": "Swarm Board overview and message board for an example run, with the OrcaSwarm logo"
+  }
 }
