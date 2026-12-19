@@ -69,7 +69,7 @@ npm run check        # orca plugin check
 orca plugin dev watch .   # load this folder into Orca and reload on save
 ```
 
-**Preview without Orca:** `sh tools/preview/build.sh <runId>` bundles the panel with a stub `orca` object and a snapshot of a real run from your local Orca database. `sh tools/preview/shot.sh <name> "tab=graph"` then takes a headless Edge screenshot. Output goes to `tools/preview/out/` (git-ignored, since it holds your run data).
+**Preview without Orca:** `sh tools/preview/build.sh <runId>` (or `--demo` for an invented run, used for the listing screenshots) bundles the panel with a stub `orca` object and a snapshot of a real run from your local Orca database. `sh tools/preview/shot.sh <name> "tab=graph"` then takes a headless Edge screenshot. Output goes to `tools/preview/out/` (git-ignored, since it holds your run data).
 
 **Branding:** `assets/brand/` holds the plugin icon (`icon.webp`, set in `orca-plugin.json`), the logo and this README's banner.
 
