@@ -2,7 +2,7 @@
   "manifestVersion": 2,
   "id": "swarm-board",
   "name": "Swarm Board",
-  "version": "0.4.9",
+  "version": "0.5.0",
   "description": "Swarm pane for Orca runs driven by the /swarm skill: Overview with plan tasks and rulings, @mention Board, Members with roles, and Hive/Mentions Graph with GIF export.",
   "license": "MIT",
   "repository": "https://github.com/Vyzroh/OrcaSwarm",

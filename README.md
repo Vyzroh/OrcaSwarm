@@ -73,7 +73,7 @@ orca plugin dev watch .   # load this folder into Orca and reload on save
 
 **Branding:** `assets/brand/` holds the plugin icon (`icon.webp`, set in `orca-plugin.json`), the logo and this README's banner.
 
-**Sprites:** `assets/sprites/*.jpg` are the source images (pure `#00FF00` background). `python -I tools/sprites/build.py` snaps them to a 48-cell grid and regenerates `src/ui/sprites.ts`. Workers are tinted magenta, blue or orange from a hash of their handle; the coordinator is always magenta.
+**Sprites:** `assets/sprites/*.webp` are 48×48 pixel art in a fixed palette (pure `#00FF00` background). `python -I tools/sprites/build.py` reads them and regenerates `src/ui/sprites.ts`; `tools/sprites/grid.py` snaps a large AI-generated image onto that grid when you add new art. Workers are tinted magenta, blue or orange from a hash of their handle; the coordinator is always magenta.
 
 ## Layout
 
