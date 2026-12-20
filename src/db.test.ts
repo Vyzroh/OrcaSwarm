@@ -4,7 +4,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import test from 'node:test'
-import { readOrchestrationSnapshot } from './db.ts'
+import { fitSnapshot, readOrchestrationSnapshot } from './db.ts'
 
 function createFixtureDir(): { dir: string; dbPath: string } {
   const dir = mkdtempSync(path.join(os.tmpdir(), 'orca-swarm-test-'))
@@ -327,4 +327,26 @@ test('auto mode picks active worker over non-active run when scores are equal', 
   } finally {
     rmSync(dir, { recursive: true, force: true })
   }
+})
+
+test('fitSnapshot clips text, then drops the oldest messages to fit the byte cap', () => {
+  const big = 'x'.repeat(5000)
+  const messages = Array.from({ length: 200 }, (_, i) => ({ id: `m${i}`, seq: i, body: big }))
+  const snap = {
+    activeRun: {
+      workers: [{ resultSummary: big, progressNote: big, lastError: null }],
+      messages
+    }
+  } as any
+  const dropped = fitSnapshot(snap, 200 * 1024)
+  const bytes = Buffer.byteLength(JSON.stringify(snap), 'utf8')
+  assert.ok(bytes <= 200 * 1024, `still ${bytes} bytes`)
+  assert.ok(dropped > 0)
+  assert.equal(snap.activeRun.messages.at(-1).id, 'm199')
+  assert.ok(snap.activeRun.workers[0].resultSummary.length <= 601)
+  assert.ok(snap.activeRun.messages[0].body.length <= 2001)
+  // Small snapshots are untouched.
+  const small = { activeRun: { workers: [{ resultSummary: 'ok', progressNote: null, lastError: null }], messages: [{ body: big }] } } as any
+  assert.equal(fitSnapshot(small), 0)
+  assert.equal(small.activeRun.messages[0].body.length, 5000)
 })

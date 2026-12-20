@@ -3,7 +3,7 @@ import { existsSync, mkdirSync, watch, writeFileSync, type FSWatcher } from 'nod
 import os from 'node:os'
 import path from 'node:path'
 import type { Disposable, JsonValue, OrcaWorkerApi } from 'orca/worker'
-import { readOrchestrationSnapshot, resolveOrcaDataDir } from './db'
+import { fitSnapshot, readOrchestrationSnapshot, resolveOrcaDataDir } from './db'
 import type { OrchSnapshot } from './protocol'
 
 const PLUGIN_KEY = 'local.swarm-board'
@@ -188,6 +188,7 @@ async function refreshState(
     r.customName = st.runNames[r.runId] ?? null
   }
 
+  fitSnapshot(snap)
   st.lastSnapshot = snap
   await updateStatusBar(st, snap)
 

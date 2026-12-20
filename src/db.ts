@@ -81,6 +81,41 @@ interface RawQuestionRow {
   answered_at: string | null
 }
 
+/** Matches the spec preview length in ui/views.ts. */
+export const SPEC_PREVIEW_CHARS = 1200
+
+/** Orca rejects plugin request replies over 1 MiB; stay well under it. */
+export const MAX_SNAPSHOT_BYTES = 900 * 1024
+
+function clip(text: string | null, max: number): string | null {
+  return text && text.length > max ? text.slice(0, max) + '…' : text
+}
+
+/**
+ * Shrinks a snapshot in place until its JSON fits in maxBytes: first clips long
+ * result/progress/error text and message bodies, then drops the oldest messages.
+ * Returns the number of messages dropped.
+ */
+export function fitSnapshot(snap: OrchSnapshot, maxBytes = MAX_SNAPSHOT_BYTES): number {
+  const size = () => Buffer.byteLength(JSON.stringify(snap), 'utf8')
+  const run = snap.activeRun
+  if (!run || size() <= maxBytes) return 0
+  for (const w of run.workers) {
+    w.resultSummary = clip(w.resultSummary, 600)
+    w.progressNote = clip(w.progressNote, 300)
+    w.lastError = clip(w.lastError, 600)
+  }
+  if (size() <= maxBytes) return 0
+  for (const m of run.messages) m.body = clip(m.body, 2000) ?? ''
+  let dropped = 0
+  while (run.messages.length > 20 && size() > maxBytes) {
+    const n = Math.max(1, Math.floor(run.messages.length / 10))
+    run.messages.splice(0, n)
+    dropped += n
+  }
+  return dropped
+}
+
 export function resolveOrcaDataDir(env: NodeJS.ProcessEnv = process.env): string {
   if (process.platform === 'win32') {
     const appData = env.APPDATA || path.join(os.homedir(), 'AppData', 'Roaming')
@@ -555,7 +590,8 @@ export function readOrchestrationSnapshot(options: ReadSnapshotOptions = {}): Or
             worktreeName: extractWorktreeName(wtId),
             worktreeId: wtId,
             progressNote: d.progress_note,
-            spec: d.spec || '',
+            // The panel shows at most SPEC_PREVIEW_CHARS; full specs pushed big runs past Orca's 1 MiB reply cap.
+            spec: (d.spec || '').slice(0, SPEC_PREVIEW_CHARS),
             resultSummary: extractResultSummary(d.task_result),
             lastError: d.last_error,
             createdAt: d.ctx_created_at || runRow.created_at,
@@ -577,11 +613,16 @@ export function readOrchestrationSnapshot(options: ReadSnapshotOptions = {}): Or
 
         const rawMessages = db
           .prepare(
-            `SELECT id, run_id, from_handle, to_handle, subject, body, type, thread_id, reply_to, read, sequence, created_at
-             FROM messages
-             WHERE run_id = ?
-             ORDER BY COALESCE(sequence, 0) ASC, created_at ASC, rowid ASC
-             LIMIT 300`
+            // Newest 300, returned oldest first.
+            `SELECT * FROM (
+               SELECT id, run_id, from_handle, to_handle, subject, body, type, thread_id, reply_to, read, sequence, created_at,
+                      rowid AS rid
+               FROM messages
+               WHERE run_id = ?
+               ORDER BY COALESCE(sequence, 0) DESC, created_at DESC, rowid DESC
+               LIMIT 300
+             )
+             ORDER BY COALESCE(sequence, 0) ASC, created_at ASC, rid ASC`
           )
           .all(chosenRunId) as unknown as RawMessageRow[]
 
