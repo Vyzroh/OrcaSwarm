@@ -53,6 +53,7 @@ interface UiState {
   graphView: 'hive' | 'mentions'
   graphUpto: number | null
   graphHideInactive: boolean
+  graphShowAll: boolean
   playTimer: ReturnType<typeof setTimeout> | null
   editingTitle: boolean
   lastRunId: string | null
@@ -672,6 +673,7 @@ function initPanel(): void {
     graphView: 'hive',
     graphUpto: null,
     graphHideInactive: true,
+    graphShowAll: false,
     playTimer: null,
     editingTitle: false,
     lastRunId: null,
@@ -873,7 +875,7 @@ function initPanel(): void {
         mentioned: deps.mentioned,
         plan: state.snapshot?.plan ?? null
       }
-      const layout = mentionsFrameLayout(base, state.graphHideInactive, state.graphExpandAll)
+      const layout = mentionsFrameLayout(base, state.graphHideInactive, state.graphExpandAll, state.graphShowAll)
       const MAX_FRAMES = 240
       const count = Math.min(MAX_FRAMES, model.posts.length)
       const indices = Array.from({ length: count }, (_, i) => (count === 1 ? last : Math.round((i * last) / (count - 1))))
@@ -1057,6 +1059,11 @@ function initPanel(): void {
         const act = el.dataset.graphAct
         const cur = graphUpto(model)
         if (act === 'play') return togglePlay()
+        if (act === 'show-all' || act === 'show-fewer') {
+          state.graphShowAll = act === 'show-all'
+          render()
+          return
+        }
         stopPlay()
         if (act === 'export-gif') {
           void exportGif(model)
@@ -1141,6 +1148,7 @@ function initPanel(): void {
           playing: state.playTimer != null,
           hideInactive: state.graphHideInactive,
           expandAll: state.graphExpandAll,
+          showAll: state.graphShowAll,
           pacing: state.graphPacing,
           speed: state.graphSpeed
         }

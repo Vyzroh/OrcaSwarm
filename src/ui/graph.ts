@@ -21,6 +21,8 @@ export interface GraphOptions {
   playing: boolean
   hideInactive: boolean
   expandAll: boolean
+  /** Lift the MAX_MENTION_NODES cap in the Mentions view. */
+  showAll: boolean
   pacing: 'even' | 'real'
   speed: 1 | 2 | 4
 }
@@ -314,7 +316,8 @@ function expandedEdges(input: GraphInput, upto: number): MentionEdge[] {
 function selectMentionWorkers(
   input: GraphInput,
   edges: MentionEdge[],
-  hideInactive: boolean
+  hideInactive: boolean,
+  showAll = false
 ): { workers: SwarmMember[]; hiddenCount: number } {
   const { model } = input
   const activeKeys = new Set<string>()
@@ -328,7 +331,7 @@ function selectMentionWorkers(
     : model.workers
 
   let hiddenCount = 0
-  if (workers.length > MAX_MENTION_NODES) {
+  if (!showAll && workers.length > MAX_MENTION_NODES) {
     const totals = new Map<string, number>()
     for (const e of edges) {
       totals.set(e.fromKey, (totals.get(e.fromKey) ?? 0) + e.count)
@@ -345,7 +348,9 @@ function selectMentionWorkers(
 }
 
 function mentionsVbH(workerCount: number): number {
-  return clamp(330 + Math.max(0, workerCount - 5) * 26, 330, 560)
+  // Up to the node cap the canvas tops out at 560; "Show all" lets it grow so nodes stay legible.
+  const cap = workerCount > MAX_MENTION_NODES ? 1200 : 560
+  return clamp(330 + Math.max(0, workerCount - 5) * 26, 330, cap)
 }
 
 function silentKeys(input: GraphInput, upto: number): Set<string> {
@@ -358,12 +363,12 @@ function silentKeys(input: GraphInput, upto: number): Set<string> {
   return silent
 }
 
-function renderMentions(input: GraphInput, hideInactive: boolean, expandAll: boolean, upto: number): string {
+function renderMentions(input: GraphInput, hideInactive: boolean, expandAll: boolean, showAll: boolean, upto: number): string {
   const { model } = input
   const edges = expandAll ? expandedEdges(input, upto) : input.edges
   // "Inactive" = no mentions up to the scrub point. Retired workers stay, or scrubbing back
   // through a long run shows empty steps because everyone who talked then has since finished.
-  const { workers, hiddenCount } = selectMentionWorkers(input, edges, hideInactive)
+  const { workers, hiddenCount } = selectMentionWorkers(input, edges, hideInactive, showAll)
 
   const vbH = mentionsVbH(workers.length)
   const nodes = layoutNodes(model, workers, vbH)
@@ -377,7 +382,13 @@ function renderMentions(input: GraphInput, hideInactive: boolean, expandAll: boo
 
   const notes: string[] = []
   if (visibleEdges.length === 0) notes.push('<div class="gr-note">No messages yet</div>')
-  if (hiddenCount > 0) notes.push(`<div class="gr-note">+${hiddenCount} members hidden</div>`)
+  if (hiddenCount > 0) {
+    notes.push(
+      `<div class="gr-note">+${hiddenCount} members hidden · <button class="gr-note-btn" type="button" data-graph-act="show-all">Show all</button></div>`
+    )
+  } else if (showAll && workers.length > MAX_MENTION_NODES) {
+    notes.push('<div class="gr-note"><button class="gr-note-btn" type="button" data-graph-act="show-fewer">Show fewer</button></div>')
+  }
 
   return (
     '<div class="gr-canvas">' +
@@ -472,7 +483,7 @@ export function renderGraph(input: GraphInput, opts: GraphOptions): string {
   } else if (opts.view === 'hive') {
     canvas = renderHive(input)
   } else {
-    canvas = renderMentions(input, opts.hideInactive, opts.expandAll, upto)
+    canvas = renderMentions(input, opts.hideInactive, opts.expandAll, opts.showAll, upto)
   }
 
   let legend: string
@@ -581,6 +592,7 @@ html.light .gr-node-box { fill: #ffffff; stroke: rgba(15, 23, 42, 0.2); }
 .gr-edge { fill: none; stroke: #8a8a92; stroke-opacity: 0.55; stroke-linecap: round; }
 .gr-edge-label { fill: var(--sw-muted); font-size: 10px; paint-order: stroke; stroke: var(--sw-bg); stroke-width: 3px; stroke-linejoin: round; }
 .gr-note { font-size: 12px; color: var(--sw-muted); text-align: center; }
+.gr-note-btn { font: inherit; color: var(--sw-fg); background: none; border: 0; padding: 0; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
 .gr-legend { display: flex; flex-wrap: wrap; gap: 6px 22px; font-size: 12.5px; color: var(--sw-muted); padding-top: 6px; }
 .gr-legend > span { display: inline-flex; align-items: center; gap: 8px; }
 .gr-chip { display: inline-block; padding: 0 7px; border-radius: 999px; background: #26262b; color: var(--sw-fg); font-size: 11.5px; font-weight: 600; }
@@ -608,10 +620,15 @@ export interface MentionsFrameLayout {
 }
 
 /** Fix the node layout from the final state so GIF frames do not jump around. */
-export function mentionsFrameLayout(finalInput: GraphInput, hideInactive: boolean, expandAll: boolean): MentionsFrameLayout {
+export function mentionsFrameLayout(
+  finalInput: GraphInput,
+  hideInactive: boolean,
+  expandAll: boolean,
+  showAll = false
+): MentionsFrameLayout {
   const last = Math.max(0, finalInput.model.posts.length - 1)
   const edges = expandAll ? expandedEdges(finalInput, last) : finalInput.edges
-  const { workers } = selectMentionWorkers(finalInput, edges, hideInactive)
+  const { workers } = selectMentionWorkers(finalInput, edges, hideInactive, showAll)
   const vbH = mentionsVbH(workers.length)
   return { workers, vbH, nodes: layoutNodes(finalInput.model, workers, vbH) }
 }

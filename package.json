@@ -1,6 +1,6 @@
 {
   "name": "orca-swarm-board",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "private": true,
   "description": "Swarm Board: an Orca plugin and a set of /swarm skills for running a named team of Orca workers.",
   "license": "MIT",
